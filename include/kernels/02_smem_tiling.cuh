@@ -1,3 +1,11 @@
+/**
+ * @file 02_smem_tiling.cuh
+ * @author lsuafonso
+ * @brief SMem Tiling gemm kernel
+ * @version 1.0
+ * @date 2026-12-29
+ */
+
 #pragma once
 
 #include <cuda_runtime.h>
