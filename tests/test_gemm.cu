@@ -1,9 +1,9 @@
 /**
- * @file test_gemm.cu
- * @author lsuafonso
- * @brief Suit of tests using GTest
- * @version 1.0
- * @date 2026-12-24
+- @file test_gemm.cu
+- @author lsuafonso
+- @brief Suite of tests using GTest
+- @version 1.1
+- @date 2026-12-29
  */
 
 #include <algorithm>
@@ -11,7 +11,11 @@
 #include <cublas_v2.h>
 #include <cuda_runtime.h>
 #include <gtest/gtest.h>
+#include <iomanip>
+#include <iostream>
+#include <ostream>
 #include <random>
+#include <sstream>
 #include <vector>
 
 #include "../include/cuda_utils.cuh"
@@ -24,6 +28,13 @@ struct GemmCase {
   float beta;
   float tol;
 };
+
+// Prevents GTest from printing raw bytes for GemmCase
+inline std::ostream& operator<<(std::ostream& os, const GemmCase& tc) {
+  return os << tc.name << " [" << tc.M << "x" << tc.N << "x" << tc.K
+            << ", alpha=" << tc.alpha << ", beta=" << tc.beta
+            << ", tol=" << tc.tol << "]";
+}
 
 using KernelFn = void (*)(uint, uint, uint, float, const float*, const float*,
                           float, float*);
@@ -53,7 +64,7 @@ static void check_against_cublas(KernelFn kernel, const GemmCase& tc) {
   CUDA_CHECK(cudaMemcpy(d_B, h_B.data(), size_B * sizeof(float),
                         cudaMemcpyHostToDevice));
 
-  // Referencia cuBLAS (partiendo de h_C_init)
+  // cuBLAS reference (starting from h_C_init)
   CUDA_CHECK(cudaMemcpy(d_C, h_C_init.data(), size_C * sizeof(float),
                         cudaMemcpyHostToDevice));
   cublasHandle_t handle;
@@ -77,16 +88,55 @@ static void check_against_cublas(KernelFn kernel, const GemmCase& tc) {
                         cudaMemcpyDeviceToHost));
 
   float max_err = 0.0f;
+  size_t max_idx = 0;
+  size_t mismatches = 0;
+
   for (size_t i = 0; i < size_C; ++i) {
-    max_err = std::max(max_err, std::abs(h_C_ref[i] - h_C_out[i]));
+    float err = std::abs(h_C_ref[i] - h_C_out[i]);
+    if (err >= tc.tol) {
+      ++mismatches;
+    }
+    if (err > max_err) {
+      max_err = err;
+      max_idx = i;
+    }
   }
+
+  const size_t worst_row = max_idx / tc.N;
+  const size_t worst_col = max_idx % tc.N;
+  const float ref_val = h_C_ref[max_idx];
+  const float out_val = h_C_out[max_idx];
 
   CUDA_CHECK(cudaFree(d_A));
   CUDA_CHECK(cudaFree(d_B));
   CUDA_CHECK(cudaFree(d_C));
 
-  EXPECT_LT(max_err, tc.tol) << "Fallo en caso " << tc.name
-                             << " (max_err=" << max_err << ")";
+  // Record max_err in GTest report
+  std::ostringstream err_prop;
+  err_prop << std::scientific << std::setprecision(3) << max_err;
+  ::testing::Test::RecordProperty("max_err", err_prop.str());
+
+  // Print max_err on a single line even when the test passes
+  std::cout << "[   INFO   ] " << tc.name << " (" << tc.M << "x" << tc.N << "x"
+            << tc.K << ") -> max_err=" << err_prop.str()
+            << " / tol=" << std::scientific << std::setprecision(1) << tc.tol
+            << std::defaultfloat << "\n";
+
+  // Compact summary on failure
+  std::ostringstream oss;
+  oss << std::scientific << std::setprecision(3)
+      << "\n  Case       : " << tc.name << " (" << tc.M << "x" << tc.N << "x"
+      << tc.K << ")"
+      << "\n  Mismatches : " << mismatches << " / " << size_C << " ("
+      << std::fixed << std::setprecision(2)
+      << (100.0 * static_cast<double>(mismatches) / static_cast<double>(size_C))
+      << "%)"
+      << std::scientific << std::setprecision(3)
+      << "\n  Max error  : " << max_err << " (tol: " << tc.tol << ")"
+      << "\n  Worst cell : (" << worst_row << ", " << worst_col << ")"
+      << " -> ref=" << ref_val << ", got=" << out_val;
+
+  EXPECT_LT(max_err, tc.tol) << oss.str();
 }
 
 class GemmTest : public ::testing::TestWithParam<GemmCase> {};

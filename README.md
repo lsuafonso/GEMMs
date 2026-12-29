@@ -31,7 +31,7 @@ cmake --build build -j
 
 ### 4. Run unit tests (GoogleTest)
 ```bash
-ctest --test-dir build --output-on-failure
+./build/tests/gemm_tests
 ```
 
 ### 5. Run benchmarks
