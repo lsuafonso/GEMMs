@@ -4,8 +4,8 @@
 
 | Kernel | Median (ms) | Mean (ms) | Std (ms) | SE (ms) | GFLOPS | % cuBLAS | Notes |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| cuBLAS | — | 32.75 | — | — | 4196.10 | 100.00% | Reference (cublasSgemm) |
-| 01_naive | — | 254.29 | — | — | 540.48 | 12.88% | Global memory only, 32x32 blocks |
+| cuBLAS | 32.55 | 32.54 | 0.35 | 0.06 | 4223.03 | 100.00% | Reference (cublasSgemm) |
+| 01_naive | 261.23 | 261.37 | 0.92 | 0.17 | 526.13 | 12.46% | Global memory only, 32x32 blocks |
 
 ## Build & Run
 
