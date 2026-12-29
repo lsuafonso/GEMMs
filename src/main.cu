@@ -33,6 +33,9 @@
     }                                                                          \
   } while (0)
 
+/**
+ * @brief Struct for the stats of the benchmark.
+ */
 struct BenchStats {
   float mean_ms;
   float median_ms;
@@ -46,7 +49,7 @@ struct BenchStats {
  * @param launch The kernel to launch.
  * @param warmup The amount of launches to warmup the GPU.
  * @param repeat The launch repitions of the kernels after the warmup.
- * @return float The ms mean of the launches. 
+ * @return BenchStats. 
  */
 BenchStats benchmark_kernel(const std::function<void()>& launch, int warmup,
                             int repeat) {
