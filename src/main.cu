@@ -14,6 +14,8 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <cmath>
+#include <algorithm>
 
 #include "../include/cuda_utils.cuh"
 #include "../include/kernels/01_naive.cuh"
@@ -31,6 +33,13 @@
     }                                                                          \
   } while (0)
 
+struct BenchStats {
+  float mean_ms;
+  float median_ms;
+  float std_ms;
+  float se_ms;
+};
+
 
 /**
  * @brief Make a benchmark of the kernel using warmup and repition.
@@ -39,8 +48,8 @@
  * @param repeat The launch repitions of the kernels after the warmup.
  * @return float The ms mean of the launches. 
  */
-float benchmark_kernel(const std::function<void()>& launch, int warmup,
-                       int repeat) {
+BenchStats benchmark_kernel(const std::function<void()>& launch, int warmup,
+                            int repeat) {
   for (int i = 0; i < warmup; ++i) {
     launch();
   }
@@ -48,26 +57,46 @@ float benchmark_kernel(const std::function<void()>& launch, int warmup,
   CUDA_CHECK(cudaGetLastError());
   CUDA_CHECK(cudaDeviceSynchronize());
 
-  cudaEvent_t start, stop;
-  CUDA_CHECK(cudaEventCreate(&start));
-  CUDA_CHECK(cudaEventCreate(&stop));
-
-  CUDA_CHECK(cudaEventRecord(start));
+  std::vector<cudaEvent_t> starts(repeat);
+  std::vector<cudaEvent_t> stops(repeat);
   for (int i = 0; i < repeat; ++i) {
-    launch();
+    CUDA_CHECK(cudaEventCreate(&starts[i]));
+    CUDA_CHECK(cudaEventCreate(&stops[i]));
   }
   
-  CUDA_CHECK(cudaEventRecord(stop));
+  for (int i = 0; i < repeat; ++i) {
+    CUDA_CHECK(cudaEventRecord(starts[i]));
+    launch();
+    CUDA_CHECK(cudaEventRecord(stops[i]));
+  }
   CUDA_CHECK(cudaGetLastError());
-  CUDA_CHECK(cudaEventSynchronize(stop));
+  CUDA_CHECK(cudaEventSynchronize(stops.back()));
 
-  float total_ms = 0.0f;
-  CUDA_CHECK(cudaEventElapsedTime(&total_ms, start, stop));
+  std::vector<float> times(repeat);
+  double sum = 0.0;
+  for (int i = 0; i < repeat; ++i) {
+    CUDA_CHECK(cudaEventElapsedTime(&times[i], starts[i], stops[i]));
+    sum += times[i];
+    CUDA_CHECK(cudaEventDestroy(starts[i]));
+    CUDA_CHECK(cudaEventDestroy(stops[i]));
+  }
 
-  CUDA_CHECK(cudaEventDestroy(start));
-  CUDA_CHECK(cudaEventDestroy(stop));
+  const double mean = sum / repeat;
+  double sq_sum = 0.0;
+  for (float t : times) {
+    double diff = t - mean;
+    sq_sum += diff * diff;
+  }
+  const double std_dev = (repeat > 1) ? std::sqrt(sq_sum / (repeat - 1)) : 0.0;
+  const double se = std_dev / std::sqrt(repeat);
 
-  return total_ms / static_cast<float>(repeat);
+  std::sort(times.begin(), times.end());
+  const float median = (repeat % 2 == 0)
+                        ? 0.5f * (times[repeat / 2 - 1] + times[repeat / 2])
+                        : times[repeat / 2];
+  
+  return {static_cast<float>(mean), median, static_cast<float>(std_dev),
+          static_cast<float>(se)};
 }
 
 int main() {
@@ -78,8 +107,8 @@ int main() {
   constexpr float alpha = 1.0f;
   constexpr float beta = 0.0f;
 
-  constexpr int warmup = 2;
-  constexpr int repeat = 5;
+  constexpr int warmup = 5;
+  constexpr int repeat = 30;
 
   const size_t size_A = M * K;
   const size_t size_B = K * N;
@@ -116,16 +145,18 @@ int main() {
 
   const double flops = 2.0 * M * N * K;
 
-  float cublas_ms = benchmark_kernel(run_cublas, warmup, repeat);
-  double cublas_gflops = flops / (cublas_ms * 1e6);
+  BenchStats cublas_stats = benchmark_kernel(run_cublas, warmup, repeat);
+  double cublas_gflops = flops / (cublas_stats.median_ms * 1e6);
 
   printf("Matrix size: M=%zu, N=%zu, K=%zu (warmup=%d, repeat=%d)\n", M, N, K,
          warmup, repeat);
-  printf("------------------------------------------------------\n");
-  printf("%-18s %10s %12s %11s\n", "Kernel", "Time (ms)", "GFLOPS", "% cuBLAS");
-  printf("------------------------------------------------------\n");
-  printf("%-18s %10.2f %12.2f %10.2f%%\n", "cuBLAS", cublas_ms, cublas_gflops,
-         100.0);
+  printf("%s\n", std::string(83, '-').c_str());
+  printf("%-18s %11s %10s %9s %8s %11s %10s\n",
+        "Kernel", "Median(ms)", "Mean(ms)", "Std(ms)", "SE(ms)", "GFLOPS", "% cuBLAS");
+  printf("%s\n", std::string(83, '-').c_str());
+  printf("%-18s %11.2f %10.2f %9.2f %8.2f %11.2f %9.2f%%\n",
+        "cuBLAS", cublas_stats.median_ms, cublas_stats.mean_ms,
+        cublas_stats.std_ms, cublas_stats.se_ms, cublas_gflops, 100.0);
 
   struct KernelEntry {
     std::string name;
@@ -142,14 +173,16 @@ int main() {
   };
 
   for (const auto& k : kernels) {
-    float ms = benchmark_kernel(k.launch, warmup, repeat);
-    double gflops = flops / (ms * 1e6);
+    BenchStats stats = benchmark_kernel(k.launch, warmup, repeat);
+    double gflops = flops / (stats.median_ms * 1e6);
     double pct = (gflops / cublas_gflops) * 100.0;
 
-    printf("%-18s %10.2f %12.2f %10.2f%%\n", k.name.c_str(), ms, gflops, pct);
+    printf("%-18s %11.2f %10.2f %9.2f %8.2f %11.2f %9.2f%%\n",
+          k.name.c_str(), stats.median_ms, stats.mean_ms,
+          stats.std_ms, stats.se_ms, gflops, pct);
   }
 
-  printf("------------------------------------------------------\n");
+  printf("%s\n", std::string(83, '-').c_str());
 
   CUBLAS_CHECK(cublasDestroy(handle));
   CUDA_CHECK(cudaFree(d_A));
