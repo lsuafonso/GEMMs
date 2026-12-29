@@ -38,3 +38,11 @@ ctest --test-dir build --output-on-failure
 ```bash
 ./build/gemm_bench
 ```
+
+## Requirements
+
+- **NVIDIA GPU** with CUDA support
+- **[CUDA Toolkit](https://developer.nvidia.com/cuda-downloads)** (includes `nvcc` and `cuBLAS`)
+- **CMake** >= 3.24 (required for `CMAKE_CUDA_ARCHITECTURES=native`)
+- **C++17** compatible compiler (`gcc`/`g++` on Linux or MSVC on Windows)
+- **Git** & internet access (if CMake fetches GoogleTest automatically)
