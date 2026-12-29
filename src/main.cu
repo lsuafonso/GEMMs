@@ -19,6 +19,7 @@
 
 #include "../include/cuda_utils.cuh"
 #include "../include/kernels/01_naive.cuh"
+#include "../include/kernels/02_smem_tiling.cuh"
 
 /**
  * @brief Macro that checks if CUBLAS got an error.
@@ -173,6 +174,12 @@ int main() {
                                   static_cast<uint>(K), alpha, d_A, d_B, beta,
                                   d_C);
        }},
+       {"02_smem_tiling",
+       [&]() {
+         launch_smem_tiling_gemm<float>(static_cast<uint>(M), static_cast<uint>(N),
+                                  static_cast<uint>(K), alpha, d_A, d_B, beta,
+                                  d_C);
+       }}
   };
 
   for (const auto& k : kernels) {

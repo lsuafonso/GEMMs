@@ -20,6 +20,7 @@
 
 #include "../include/cuda_utils.cuh"
 #include "../include/kernels/01_naive.cuh"
+#include "../include/kernels/02_smem_tiling.cuh"
 
 struct GemmCase {
   const char* name;
@@ -143,6 +144,10 @@ class GemmTest : public ::testing::TestWithParam<GemmCase> {};
 
 TEST_P(GemmTest, Naive) {
   check_against_cublas(launch_naive_gemm<float>, GetParam());
+}
+
+TEST_P(GemmTest, Tiling) {
+  check_against_cublas(launch_smem_tiling_gemm<float>, GetParam());
 }
 
 INSTANTIATE_TEST_SUITE_P(
