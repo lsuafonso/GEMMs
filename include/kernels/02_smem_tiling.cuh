@@ -3,12 +3,26 @@
 #include <cuda_runtime.h>
 #include "../cuda_utils.cuh"
 
+/**
+ * @brief SMem Tiling GEMM.
+ * @tparam T float type.
+ * @tparam HasBeta Whether beta is non-zero (evaluated at compile time).
+ * @tparam TILE The Width of Tile.
+ * @param M The rows of the A matrix.
+ * @param N The cols of the B matrix.
+ * @param K The cols of the A matrix and rows of B matrix.
+ * @param alpha The factor for A x B.
+ * @param A The A matrix (M x K).
+ * @param B The B matrix (K x N).
+ * @param beta The factor for the previous value of C.
+ * @param C The output matrix C (M x N).
+ */
 template<typename T, bool HasBeta, int TILE>
 __global__ void smem_tiling_gemm(uint M, uint N, uint K, float alpha, const T* __restrict__ A, 
                                 const T* __restrict__ B, float beta, T* __restrict__ C) {
   
-  __shared__ T As[TILE][TILE];
-  __shared__ T Bs[TILE][TILE];
+  __shared__ T As[TILE][TILE]; // Tile Block from A
+  __shared__ T Bs[TILE][TILE]; // Tile Block from B
 
   const uint row = blockIdx.y * TILE + threadIdx.y;
   const uint col = blockIdx.x * TILE + threadIdx.x;
@@ -42,6 +56,20 @@ __global__ void smem_tiling_gemm(uint M, uint N, uint K, float alpha, const T* _
   }
 }
 
+/**
+ * @brief Host function that calculates grids and blocks dimensions and launches
+ *        the SMem Tiling GEMM kernel, dispatching on whether beta is non-zero.
+ * @tparam T float type.
+ * @tparam TILE The Width of Tile.
+ * @param M The rows of the A matrix.
+ * @param N The cols of the B matrix.
+ * @param K The cols of the A matrix and rows of B matrix.
+ * @param alpha The factor for A x B.
+ * @param A The A matrix (M x K).
+ * @param B The B matrix (K x N).
+ * @param beta The factor for the previous value of C.
+ * @param C The output matrix C (M x N).
+ */
 template<typename T, int TILE = 32>
 void launch_smem_tiling_gemm(uint M, uint N, uint K, float alpha, const T* A, const T* B, float beta, T* C) {
   dim3 gridDim(ceil_div<uint>(N, TILE), ceil_div<uint>(M, TILE), 1);
