@@ -1,4 +1,4 @@
-# GEMM Kernels benchmarking and testing
+# GEMM Kernels Benchmarking and Testing
 
 **Setup:** NVIDIA Tesla T4 (`sm_75`) · `M = N = K = 4096` · `FP32` · `alpha = 1.0, beta = 0.0` · `warmup = 5, repeat = 30`
 
