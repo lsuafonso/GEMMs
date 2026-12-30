@@ -111,7 +111,7 @@ int main() {
   constexpr float alpha = 1.0f;
   constexpr float beta = 0.0f;
 
-  constexpr int warmup = 5;
+  constexpr int warmup = 20;
   constexpr int repeat = 30;
 
   const size_t size_A = M * K;
@@ -130,6 +130,7 @@ int main() {
   CUDA_CHECK(cudaMalloc(&d_A, size_A * sizeof(float)));
   CUDA_CHECK(cudaMalloc(&d_B, size_B * sizeof(float)));
   CUDA_CHECK(cudaMalloc(&d_C, size_C * sizeof(float)));
+  CUDA_CHECK(cudaMemset(d_C, 0, size_C * sizeof(float)));
 
   CUDA_CHECK(cudaMemcpy(d_A, h_A.data(), size_A * sizeof(float),
                         cudaMemcpyHostToDevice));
@@ -138,6 +139,7 @@ int main() {
 
   cublasHandle_t handle;
   CUBLAS_CHECK(cublasCreate(&handle));
+  CUBLAS_CHECK(cublasSetMathMode(handle, CUBLAS_PEDANTIC_MATH));
 
   auto run_cublas = [&]() {
     CUBLAS_CHECK(cublasSgemm(handle, CUBLAS_OP_N, CUBLAS_OP_N,
