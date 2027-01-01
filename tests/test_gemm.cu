@@ -163,7 +163,7 @@ static void check_against_cublas(KernelFn<T> kernel, const GemmCase& tc) {
   std::cout << "[   INFO   ] " << tc.name << " (" << tc.M << "x" << tc.N << "x"
             << tc.K << ") -> max_err=" << err_prop.str();
   if constexpr (std::is_same_v<T, __nv_bfloat16>) {
-    std::cout << " / atol=1.0e-02, rtol=1.0e-02\n";
+    std::cout << " / atol=2.0e-02, rtol=2.0e-02\n";
   } else {
     std::cout << " / tol=" << std::scientific << std::setprecision(1) << tc.tol
               << std::defaultfloat << "\n";
