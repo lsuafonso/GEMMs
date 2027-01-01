@@ -241,7 +241,7 @@ int main(int argc, char** argv) {
     if (prop.major < 8) {
       fprintf(stderr,
               "Error: BF16 benchmark requires Compute Capability >= 8.0 "
-              "(GPU actual: %s, sm_%d%d).\n",
+              "(Actual GPU: %s, sm_%d%d).\n",
               prop.name, prop.major, prop.minor);
       return EXIT_FAILURE;
     }
