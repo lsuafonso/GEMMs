@@ -1,9 +1,9 @@
 /**
-- @file main.cu
-- @author lsuafonso
-- @brief Main of the program that makes the benchmarking
-- @version 1.2
-- @date 2027-01-01
+ * @file main.cu
+ * @author lsuafonso
+ * @brief Main of the program that makes the benchmarking
+ * @version 1.0
+ * @date 2027-01-01
  */
 
 #include <algorithm>
@@ -24,7 +24,7 @@
 #include "../include/kernels/02_smem_tiling.cuh"
 
 /**
-- @brief Macro that checks if CUBLAS got an error.
+ * @brief Macro that checks if CUBLAS got an error.
  */
 #define CUBLAS_CHECK(call)                                                     \
   do {                                                                         \
@@ -37,7 +37,7 @@
   } while (0)
 
 /**
-- @brief Struct for the stats of the benchmark.
+ * @brief Struct for the stats of the benchmark.
  */
 struct BenchStats {
   float mean_ms;
@@ -47,11 +47,11 @@ struct BenchStats {
 };
 
 /**
-- @brief Make a benchmark of the kernel using warmup and repetition.
-- @param launch The kernel to launch.
-- @param warmup The amount of launches to warmup the GPU.
-- @param repeat The launch repetitions of the kernels after the warmup.
-- @return BenchStats.
+ * @brief Make a benchmark of the kernel using warmup and repetition.
+ * @param launch The kernel to launch.
+ * @param warmup The amount of launches to warmup the GPU.
+ * @param repeat The launch repetitions of the kernels after the warmup.
+ * @return BenchStats.
  */
 BenchStats benchmark_kernel(const std::function<void()>& launch, int warmup,
                             int repeat) {

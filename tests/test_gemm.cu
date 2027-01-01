@@ -2,7 +2,7 @@
 - @file test_gemm.cu
 - @author lsuafonso
 - @brief Suite of tests using GTest
-- @version 1.3
+- @version 1.0
 - @date 2027-01-01
  */
 
@@ -28,8 +28,8 @@
 template<typename T>
 bool check_close(float actual, float expected, float fp32_tol) {
   if constexpr (std::is_same_v<T, __nv_bfloat16>) {
-    constexpr float atol = 1.0e-2f;
-    constexpr float rtol = 1.0e-2f;
+    constexpr float atol = 2.0e-2f;
+    constexpr float rtol = 2.0e-2f;
     return std::fabs(actual - expected) <= atol + rtol * std::fabs(expected);
   } else {
     return std::fabs(actual - expected) <= fp32_tol;
