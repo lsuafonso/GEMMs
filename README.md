@@ -35,9 +35,15 @@ cmake --build build -j
 ./build/tests/gemm_tests
 ```
 
+*(Optional: you can filter the tests with `--gtest_filter=[*FP32*|*BF16*]`)*
+
 ### 5. Run benchmarks
 ```bash
+# Uses fp32 by default:
 ./build/gemm_bench
+
+# To use bf16 use:
+./build/gemm_bench --dtype bf16
 ```
 
 ## Requirements
