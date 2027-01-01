@@ -51,7 +51,7 @@ __host__ __device__ constexpr T ceil_div(T a, T b) {
  * @return The fp32 after casting the type T.
  */
 template<typename T>
-__device__ __forceinline__ float to_float(T x) {
+__host__ __device__ __forceinline__ float to_float(T x) {
   return static_cast<float>(x);
 }
 
@@ -62,7 +62,7 @@ __device__ __forceinline__ float to_float(T x) {
  * @return The fp32 after the conversion from bf16.
  */
 template<>
-__device__ __forceinline__ float to_float<__nv_bfloat16>(__nv_bfloat16 x) {
+__host__ __device__ __forceinline__ float to_float<__nv_bfloat16>(__nv_bfloat16 x) {
   return __bfloat162float(x);
 }
 
@@ -73,7 +73,7 @@ __device__ __forceinline__ float to_float<__nv_bfloat16>(__nv_bfloat16 x) {
  * @return The T float type after the conversion from fp32.
  */
 template<typename T>
-__device__ __forceinline__ T from_float(float x) {
+__host__ __device__ __forceinline__ T from_float(float x) {
   return static_cast<T>(x);
 }
 
@@ -84,7 +84,7 @@ __device__ __forceinline__ T from_float(float x) {
  * @return The bf16 after the conversion from fp32.
  */
 template<>
-__device__ __forceinline__ __nv_bfloat16 from_float<__nv_bfloat16>(float x) {
+__host__ __device__ __forceinline__ __nv_bfloat16 from_float<__nv_bfloat16>(float x) {
   return __float2bfloat16(x);
 }
 
