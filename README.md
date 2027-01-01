@@ -4,9 +4,9 @@
 
 | Kernel | Median (ms) | Mean (ms) | Std (ms) | SE (ms) | GFLOPS | % cuBLAS | Notes |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| cuBLAS | 32.16 | 32.14 | 0.30 | 0.05 | 4273.57 | 100.00% | Reference (cublasSgemm) |
-| 01_naive | 264.34 | 264.23 | 1.50 | 0.27 | 519.93 | 12.17% | Global memory only, 32x32 blocks |
-| 02_smem_tiling | 155.50 | 155.41 | 0.85 | 0.16 | 883.86 | 20.68% | Shared memory tiling, 32x32 tiles |
+| cuBLAS | 34.33 | 34.14 | 0.23 | 0.04 | 4003.87 | 100.00% | Reference (cublasSgemm) |
+| 01_naive | 245.78 | 245.93 | 2.08 | 0.38 | 559.20 | 13.97% | Global memory only, 32x32 blocks |
+| 02_smem_tiling | 171.22 | 171.01 | 0.68 | 0.12 | 802.70 | 20.05% | Shared memory tiling, 32x32 tiles |
 
 ## Build & Run
 
@@ -35,9 +35,15 @@ cmake --build build -j
 ./build/tests/gemm_tests
 ```
 
+*(Optional: you can filter the tests with `--gtest_filter=[*FP32*|*BF16*]`)*
+
 ### 5. Run benchmarks
 ```bash
+# Uses fp32 by default:
 ./build/gemm_bench
+
+# To use bf16 use:
+./build/gemm_bench --dtype bf16
 ```
 
 ## Requirements

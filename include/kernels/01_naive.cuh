@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cuda_runtime.h>
 #include "../cuda_utils.cuh"
 
@@ -33,14 +34,15 @@ __global__ void naive_gemm(uint M, uint N, uint K, float alpha, const T* __restr
 
   if (row < M && col < N) {
     float tmp = 0.0f;
-    for (uint i = 0; i < K; ++i) {
-      tmp += A[row * K + i] * B[i * N + col];
+    for (uint k = 0; k < K; ++k) {
+      tmp += to_float(A[static_cast<size_t>(row) * K + k]) * to_float(B[static_cast<size_t>(k) * N + col]);
     }
 
+    const size_t c_idx = static_cast<size_t>(row) * N + col;
     if constexpr (HasBeta) {
-      C[row * N + col] = alpha * tmp + beta * C[row * N + col];
+      C[c_idx] = from_float<T>(alpha * tmp + beta * to_float(C[c_idx]));
     } else {
-      C[row * N + col] = alpha * tmp;
+      C[c_idx] = from_float<T>(alpha * tmp);
     }
   }
 }
